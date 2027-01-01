@@ -1,0 +1,110 @@
+# Het Xcode-project wordt hieruit gemaakt met `xcodegen`. Niet met de hand in Xcode wijzigen.
+name: Gesprekken
+options:
+  bundleIdPrefix: nl.voorbeeld
+  deploymentTarget: { macOS: "26.0" }
+  createIntermediateGroups: true
+# Delen: om weg te geven, zonder ontwikkelaarsnummer en met een eigen naam en kluis. Maken met ./deel.sh.
+configs: { Debug: debug, Release: release, DelenProef: debug, Delen: release }
+settings:
+  base:
+    DEVELOPMENT_TEAM: TEAMID0000
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: Developer ID Application
+    ENABLE_HARDENED_RUNTIME: YES
+    MARKETING_VERSION: "0.9.6"
+    CURRENT_PROJECT_VERSION: "20"
+    SWIFT_VERSION: "5.0"
+    COMBINE_HIDPI_IMAGES: YES
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    GROEP: TEAMID0000.nl.voorbeeld.gesprekken
+    HULP: nl.voorbeeld.gesprekken.claude
+  configs:
+    DelenProef: &delen { DEVELOPMENT_TEAM: "", CODE_SIGN_IDENTITY: "-", GROEP: "", HULP: "", SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG DELEN }
+    Delen:
+      <<: *delen
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: DELEN
+      CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
+      OTHER_CODE_SIGN_FLAGS: --timestamp=none --options runtime
+      DEBUG_INFORMATION_FORMAT: dwarf
+      DEPLOYMENT_POSTPROCESSING: YES
+      STRIP_INSTALLED_PRODUCT: YES
+      STRIP_STYLE: all
+    Release:
+      # Geen foutzoekrecht in de echte app: andere programma's kunnen dan niet in het geheugen kijken.
+      CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
+      OTHER_CODE_SIGN_FLAGS: --timestamp=none
+packages:
+  GesprekkenKit: { path: GesprekkenKit }
+  Spraak: { path: Spraak }
+targets:
+  # Geen netwerkrecht: macOS zelf houdt tegen dat deze app iets verstuurt.
+  Gesprekken:
+    type: application
+    platform: macOS
+    sources:
+      - { path: App, excludes: [Stemmodel] }
+      - { path: Gedeeld }
+      - { path: App/Stemmodel/FBank.mlmodelc, type: folder, buildPhase: resources }
+      - { path: App/Stemmodel/Embedding.mlmodelc, type: folder, buildPhase: resources }
+      - { path: App/Stemmodel/HERKOMST.md, buildPhase: resources }
+      # Spraakmodellen, te groot voor git. Ophalen met ./haal-modellen.sh.
+      - { path: DerivedData/Modellen, type: folder, buildPhase: resources }
+      - { path: Spraak/Licenties, type: folder, buildPhase: resources }
+    dependencies:
+      - { package: GesprekkenKit }
+      - { package: Spraak }
+      - { target: Ophaler, embed: true, codeSign: false }
+      - { target: Koppeling, embed: true, codeSign: false, link: false, copy: { destination: wrapper, subpath: Contents/Helpers } }
+    settings:
+      base: { PRODUCT_BUNDLE_IDENTIFIER: nl.voorbeeld.gesprekken, PRODUCT_NAME: Manollo, PRODUCT_MODULE_NAME: Gesprekken, ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor }
+      # Eigen naam, zodat macOS de testbouw nooit opent in plaats van de echte app.
+      configs: { Release: { CODE_SIGN_ENTITLEMENTS: App/Gesprekken.entitlements }, Debug: { PRODUCT_BUNDLE_IDENTIFIER: nl.voorbeeld.gesprekken.proef, PRODUCT_NAME: Manollo Proef, CODE_SIGN_ENTITLEMENTS: App/Gesprekken.entitlements }, DelenProef: { PRODUCT_BUNDLE_IDENTIFIER: app.gesprekken.testversie.proef, PRODUCT_NAME: Manollo testversie Proef, CODE_SIGN_ENTITLEMENTS: App/Delen.entitlements }, Delen: { PRODUCT_BUNDLE_IDENTIFIER: app.gesprekken.testversie, PRODUCT_NAME: Manollo testversie, CODE_SIGN_ENTITLEMENTS: App/Delen.entitlements } }
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDevelopmentRegion: nl
+        CFBundleLocalizations: [nl]
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        Groep: $(GROEP)
+        Team: $(DEVELOPMENT_TEAM)
+        Hulp: $(HULP)
+        LSApplicationCategoryType: public.app-category.productivity
+        NSMicrophoneUsageDescription: Manollo luistert als je een opname start of dicteert. Alles blijft op deze Mac.
+        NSAudioCaptureUsageDescription: Manollo neemt het geluid van Teams en andere apps op, zodat ook de anderen in je transcript staan. De opname blijft versleuteld op deze Mac.
+        NSCalendarsFullAccessUsageDescription: Manollo zoekt in je agenda de titel en de genodigden bij een opname.
+  # Het hulpprogramma dat Claude start. Het stelt alleen vragen aan de app; de kluis zelf kan het niet openen.
+  Koppeling:
+    type: tool
+    platform: macOS
+    sources: [Koppeling]
+    settings:
+      base: { PRODUCT_BUNDLE_IDENTIFIER: nl.voorbeeld.gesprekken.claude, PRODUCT_NAME: gesprekken-claude, CREATE_INFOPLIST_SECTION_IN_BINARY: YES, SKIP_INSTALL: YES, APPNAAM: Manollo }
+      configs:
+        Release: { CODE_SIGN_ENTITLEMENTS: Koppeling/Koppeling.entitlements }
+        Debug: { APPNAAM: Manollo Proef, CODE_SIGN_ENTITLEMENTS: Koppeling/Koppeling.entitlements }
+        DelenProef: { PRODUCT_BUNDLE_IDENTIFIER: app.gesprekken.testversie.proef.claude, APPNAAM: Manollo testversie Proef, CODE_SIGN_ENTITLEMENTS: Koppeling/Delen.entitlements }
+        Delen: { PRODUCT_BUNDLE_IDENTIFIER: app.gesprekken.testversie.claude, APPNAAM: Manollo testversie, CODE_SIGN_ENTITLEMENTS: Koppeling/Delen.entitlements }
+    info:
+      path: Koppeling/Info.plist
+      properties: { CFBundleShortVersionString: $(MARKETING_VERSION), CFBundleVersion: $(CURRENT_PROJECT_VERSION), Groep: $(GROEP), App: $(APPNAAM) }
+  # Het enige deel dat internet op mag: het praat met Krisp en Granola en geeft alles door aan de app. Het kan niet bij de kluis.
+  Ophaler:
+    type: xpc-service
+    platform: macOS
+    sources: [{ path: Ophaler }, { path: Gedeeld }]
+    settings:
+      base: { PRODUCT_BUNDLE_IDENTIFIER: nl.voorbeeld.gesprekken.ophaler, PRODUCT_NAME: Ophaler, CODE_SIGN_ENTITLEMENTS: Ophaler/Ophaler.entitlements, SKIP_INSTALL: YES }
+      configs:
+        Debug: { PRODUCT_BUNDLE_IDENTIFIER: nl.voorbeeld.gesprekken.proef.ophaler }
+        DelenProef: { PRODUCT_BUNDLE_IDENTIFIER: app.gesprekken.testversie.proef.ophaler }
+        Delen: { PRODUCT_BUNDLE_IDENTIFIER: app.gesprekken.testversie.ophaler }
+    info:
+      path: Ophaler/Info.plist
+      properties:
+        CFBundleDisplayName: Manollo Ophaler
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        XPCService: { ServiceType: Application }
+        NSAppTransportSecurity: { NSAllowsLocalNetworking: true }

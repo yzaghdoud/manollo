@@ -1,0 +1,62 @@
+MANOLLO, TESTVERSIE
+
+Neemt gesprekken op en maakt er een transcript en een korte samenvatting van. Je kunt er ook mee dicteren in andere apps. Alles gebeurt op je eigen Mac. De app gebruikt alleen internet als jij Krisp of Granola verbindt, en dan alleen om daar jouw gesprekken op te halen.
+
+NODIG
+- Een Mac met Apple-chip (M1 of nieuwer) en macOS 26 of hoger
+- Ongeveer 2,5 GB vrije ruimte
+- Apple Intelligence aan, voor samenvattingen en titels. Opnemen en transcripten werken ook zonder.
+
+INSTALLEREN
+1. Sleep Manollo testversie naar de map Programma's.
+2. Open de app. macOS houdt hem de eerste keer tegen, want deze testversie is niet door Apple gekeurd. Kies Gereed, dus niet Verplaats naar prullenmand.
+3. Ga naar Systeeminstellingen, Privacy en beveiliging. Scrol naar beneden en klik bij Manollo testversie op Open toch.
+4. Doe dit alleen als je dit bestand rechtstreeks hebt gekregen van iemand die je vertrouwt.
+
+BEGINNEN
+1. Kies een wachtwoord en bewaar de herstelcode goed. Ben je allebei kwijt, dan kan niemand je gesprekken nog openen.
+2. Klik op Neem op. macOS vraagt de eerste keer toestemming voor de microfoon en het geluid van andere apps.
+3. Begint er een gesprek in Teams, Zoom of Meet, dan vraagt de app of je wilt opnemen. Vanzelf opnemen staat uit; dat kun je aanzetten bij het icoon in de menubalk.
+
+DICTEREN (HOEFT NIET)
+Dicteren staat uit. Zet het aan bij Instellingen, Dicteren.
+1. Kies daar je toets en geef de toestemmingen die erbij staan. Voor tekst in andere apps klik je na je eerste dictaat op Sta toe. Vanaf macOS 27.3 klik je in de lijst op +, kies je Manollo en dan Kies apps. Zet de apps waarin je dicteert op Altijd. Vraagt macOS toegang tot je hele Mac, kies dan Annuleer: dat is niet nodig. Oudere versies noemen dit Toegankelijkheid. Zonder die toestemming staat je tekst klaar om te kopiëren.
+2. Zet je cursor in een tekst, houd de toets ingedrukt, praat en laat los. Twee keer tikken zet het vast, met nog een tik ben je klaar. Escape breekt af.
+3. Zet namen en afkortingen in de Woordenlijst. Die geldt ook voor nieuwe transcripten.
+- Je spraak wordt niet bewaard. De tekst van je dictaten staat versleuteld in je kluis en verdwijnt na 30 dagen. Je kunt dat aanpassen, of niets bewaren.
+- Dicteren werkt ook als de app op slot is, en zonder internet.
+- Zolang je dicteert gebruikt de app ongeveer 2,5 GB geheugen. Tien minuten na je laatste dictaat komt dat weer vrij.
+
+GOED OM TE WETEN
+- Tijdens een opname laat de app niets zien. Vertel de anderen daarom vooraf dat je opneemt, en neem op je werk alleen op als dat mag.
+- Transcripten en samenvattingen kunnen fouten bevatten.
+- De app werkt zichzelf niet bij. Bij een nieuwe testversie kan macOS opnieuw om toestemming vragen.
+- Maak zelf een reservekopie. De gesprekken staan alleen op de plek die jij kiest.
+- Wachtwoord, herstelcode en de map met je gesprekken pas je aan bij Instellingen, Kluis. Kies geen map in iCloud, Google Drive, OneDrive of Dropbox.
+
+GESPREKKEN OVERZETTEN (HOEFT NIET)
+Ga naar Instellingen, Importeren.
+- Krisp: klik op Verbind, log in je browser in en klik daarna op Haal op. Audio, transcripten, notities en mappen komen mee.
+- Granola: werkt hetzelfde. Granola heeft geen audio. Met een gratis account krijg je alleen de laatste 30 dagen, zonder transcript.
+- Wispr Flow: klik op Kies map en daarna op Lees. Je dictaten en woordenlijst kunnen ook mee. Een overleg met transcript kopieer je in Wispr Flow (drie puntjes, Copy as Markdown) en zet je hier neer met Plak overleg.
+In Krisp, Granola en Wispr Flow verandert niets. Verwijder daar pas iets als je hebt gekeken of alles over is.
+
+CLAUDE (HOEFT NIET)
+Claude kan je gesprekken lezen, als jij dat aanzet. In de stand lezen en ordenen kan Claude ook mappen indelen, titels aanpassen, onbekende sprekers een naam geven, een notule toevoegen en acties bijwerken. Ga naar het menu Kluis, Claude. Er zijn drie standen: uit, alleen lezen, en lezen en ordenen. De app begint met uit.
+Aansluiten: zet de app eerst in de map Programma's. Ga naar Instellingen, Claude en klik op Installeer. De Claude-app opent en vraagt of je de extensie wilt installeren. Claude kan waarschuwen dat de maker niet is gecontroleerd; dat klopt, want deze testversie is niet gekeurd. Gebeurt er niets, klik dan op Bewaar extensie en kies dat bestand in Claude bij Instellingen, Extensies, Geavanceerd. Op een werkaccount kan de beheerder dit uitzetten.
+In hetzelfde scherm zie je of de verbinding werkt en wat er mist. Zet je een nieuwe testversie op je Mac, sluit Claude dan een keer helemaal af en open hem opnieuw.
+- De stukken die Claude opvraagt, gaan naar Anthropic.
+- Per map kies je of Claude erbij mag. Van een map die uit staat, ziet Claude niets, ook geen titels.
+- De app moet open zijn. Is hij op slot, dan krijg je een venster om te ontgrendelen. Claude ziet je wachtwoord niet.
+- Je dictaten leest Claude alleen als je dat bij Instellingen, Claude apart aanzet.
+- Verwijderen, audio exporteren en instellingen wijzigen kan Claude niet. Je eigen notities en het transcript blijven zoals ze zijn.
+- Bij Instellingen, Claude zie je wat Claude heeft gewijzigd. Een hele opdracht draai je daar in een keer terug.
+
+MINDER VAAK JE WACHTWOORD (HOEFT NIET)
+Gaat je scherm op slot of je Mac slapen, dan gaat de app ook op slot. Bij Instellingen, Algemeen, Geen wachtwoord nodig kies je dat de app na het ontgrendelen 8 of 12 uur open blijft. Wie in die tijd op je Mac kan, kan dan ook bij je gesprekken. Na afsluiten of opnieuw opstarten is je wachtwoord weer nodig.
+Zet je Vraag om wachtwoord daar helemaal uit, dan opent de app altijd meteen en gaat hij niet op slot, tot je het weer aanzet.
+
+TOUCH ID (HOEFT NIET)
+Bij Instellingen, Kluis zet je Touch ID aan. Dat werkt met elke vinger die op deze Mac is ingesteld. Je wachtwoord blijft ook werken.
+
+De licenties van de gebruikte modellen en onderdelen zitten in de app, in de map Contents/Resources/Licenties.

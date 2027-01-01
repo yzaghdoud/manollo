@@ -1,0 +1,8 @@
+.build/
+DerivedData/
+build/
+*.xcodeproj/
+!App/Stemmodel/
+Modellen/
+Spraak/Motor.xcframework/
+uitgave/

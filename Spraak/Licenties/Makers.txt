@@ -1,0 +1,14 @@
+Manollo gebruikt werk van anderen. De volledige licenties staan in deze map.
+
+Cohere Transcribe 2.0, door Cohere Labs (Apache 2.0)
+  https://huggingface.co/CohereLabs/cohere-transcribe-2.0
+  Omgezet naar GGUF en verkleind (Q8_0) door handy-computer.
+Nemotron 3 Diarization, door NVIDIA (OpenMDW 1.1)
+  https://huggingface.co/nvidia/Nemotron-3-Diarization
+  Omgezet naar GGUF en verkleind (Q8_0) door handy-computer.
+Stemherkenning: pyannote speaker-diarization-community-1 met WeSpeaker ResNet34 (CC BY 4.0)
+  https://huggingface.co/pyannote/speaker-diarization-community-1
+  Omgezet naar Core ML door Fluid Inference. https://creativecommons.org/licenses/by/4.0/
+transcribe.cpp met ggml, miniz en Silero VAD (MIT)
+SQLCipher, door Zetetic (BSD)
+Argon2 (CC0 of Apache 2.0)
