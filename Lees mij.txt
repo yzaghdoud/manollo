@@ -59,4 +59,7 @@ Zet je Vraag om wachtwoord daar helemaal uit, dan opent de app altijd meteen en 
 TOUCH ID (HOEFT NIET)
 Bij Instellingen, Kluis zet je Touch ID aan. Dat werkt met elke vinger die op deze Mac is ingesteld. Je wachtwoord blijft ook werken.
 
+FEEDBACK (HOEFT NIET)
+Werkt er iets niet, of heb je een idee? Vul het korte formulier in op https://github.com/yzaghdoud/manollo/issues/new/choose. Je hebt er een gratis GitHub-account voor nodig. Meldingen zijn openbaar, dus zet er geen gesprekken of namen van anderen in.
+
 De licenties van de gebruikte modellen en onderdelen zitten in de app, in de map Contents/Resources/Licenties.

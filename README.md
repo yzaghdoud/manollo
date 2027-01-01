@@ -17,6 +17,10 @@ Meer uitleg over opnemen, dicteren, importeren en Claude staat in [Lees mij.txt]
 
 Vertel anderen vooraf dat je een gesprek opneemt. De app laat tijdens een opname niets zien.
 
+## Feedback
+
+Werkt er iets niet, of heb je een idee? [Vul het korte formulier in](../../issues/new/choose). Je hebt er een gratis GitHub-account voor nodig. Meldingen zijn openbaar, dus zet er geen gesprekken of namen van anderen in.
+
 ## Zelf bouwen
 
 Nodig: Xcode 27 of hoger in `/Applications/Xcode.app`, [xcodegen](https://github.com/yonaskolb/XcodeGen) en ongeveer 20 GB vrije ruimte.

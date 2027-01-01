@@ -1,0 +1,19 @@
+name: Ik heb een idee
+description: Iets wat Manollo nog niet kan, of wat handiger kan
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Deze melding is openbaar.** Zet er geen gesprekken of namen van anderen in.
+  - type: textarea
+    id: wat
+    attributes:
+      label: Wat zou je willen kunnen?
+    validations:
+      required: true
+  - type: textarea
+    id: waarom
+    attributes:
+      label: Waar zou het je bij helpen?
+      description: Hoeft niet, maar een voorbeeld helpt.

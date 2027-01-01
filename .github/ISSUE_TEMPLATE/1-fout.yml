@@ -1,0 +1,49 @@
+name: Er gaat iets mis
+description: Iets in Manollo werkt niet of anders dan je verwacht
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Deze melding is openbaar.** Zet er geen gesprekken, namen van anderen of wachtwoorden in. Kijk ook schermafbeeldingen daarop na.
+  - type: textarea
+    id: wat
+    attributes:
+      label: Wat ging er mis?
+      description: Wat deed je, wat gebeurde er en wat had je verwacht?
+    validations:
+      required: true
+  - type: dropdown
+    id: waar
+    attributes:
+      label: Waar ging het om?
+      options:
+        - Installeren of openen
+        - Opnemen
+        - Transcript of sprekers
+        - Samenvatting of titel
+        - Dicteren
+        - Importeren uit Krisp, Granola of Wispr Flow
+        - Koppeling met Claude
+        - Iets anders
+    validations:
+      required: true
+  - type: input
+    id: versie
+    attributes:
+      label: Versie van Manollo
+      description: Staat in het menu bij Over Manollo.
+      placeholder: "0.9.6"
+    validations:
+      required: true
+  - type: input
+    id: mac
+    attributes:
+      label: Mac en macOS
+      description: Staat in het Apple-menu bij Over deze Mac.
+      placeholder: "MacBook Air M3, macOS 26.2"
+  - type: textarea
+    id: beeld
+    attributes:
+      label: Schermafbeelding
+      description: Hoeft niet. Sleep hem hierheen.
