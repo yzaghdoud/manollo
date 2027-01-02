@@ -28,18 +28,56 @@ struct Hoofd: View {
     }
 }
 
-/// Rechts, als er meer dan één gesprek is aangewezen.
+/// Rechts, als er meer dan één gesprek is gekozen. Wat je ermee kunt staat onder de lijst.
 private struct Meerdere: View {
     @Environment(Model.self) private var m
     let ids: [String]
+    private var duur: TimeInterval { ids.compactMap { m.alle[$0]?.duur }.reduce(0, +) }
     var body: some View {
-        VStack(spacing: 18) {
-            Text("\(ids.count) gesprekken gekozen").font(.title2.weight(.semibold))
-            HStack(spacing: 10) {
-                if m.keuze == .gesprekken(.prullenbak) { Button("Zet terug") { m.zetTerug(ids) } }
-                else { VerplaatsMenu(ids: ids).fixedSize(); Button("Verwijder", systemImage: "trash") { m.verwijder(ids) } }
+        VStack(spacing: 4) {
+            Text("\(ids.count) gesprekken").font(.title.weight(.bold)).contentTransition(.numericText())
+            Text("Samen \(Tijd.duur(duur))").foregroundStyle(.secondary)
+        }.frame(maxWidth: .infinity, maxHeight: .infinity).background(Huis.papier).animation(Veer.vlot, value: ids.count)
+    }
+}
+
+/// Zweeft onder de lijst zolang je kiest, zoals in Foto's en Herinneringen.
+private struct Kiesbalk: View {
+    @Environment(Model.self) private var m
+    let bak: Bool, wis: ([String]) -> Void
+    private var ids: [String] { Array(m.selectie) }
+    var body: some View {
+        HStack(spacing: 4) {
+            Button { m.klaarMetKiezen() } label: { Image(systemName: "xmark").font(.system(size: 12, weight: .semibold)) }
+                .buttonStyle(Tik()).keyboardShortcut(.cancelAction).help("Stop met kiezen").accessibilityLabel("Stop met kiezen")
+            Text("\(m.selectie.count) gekozen").fontWeight(.semibold).monospacedDigit().contentTransition(.numericText()).fixedSize()
+            Spacer(minLength: 8)
+            ViewThatFits(in: .horizontal) { knoppen.labelStyle(.titleAndIcon); knoppen.labelStyle(.iconOnly) }
+        }
+        .padding(.horizontal, 8).padding(.vertical, 6).glassEffect(.regular, in: .capsule).padding(12)
+        .animation(Veer.vlot, value: m.selectie.count)
+    }
+    private var knoppen: some View {
+        HStack(spacing: 2) {
+            if bak {
+                Button("Zet terug", systemImage: "arrow.uturn.backward") { m.zetTerug(ids) }.help("Zet terug")
+                Button("Verwijder", systemImage: "trash") { wis(ids) }.help("Verwijder definitief")
+            } else {
+                VerplaatsMenu(ids: ids, naam: "Verplaats").menuStyle(.button).menuIndicator(.hidden).help("Verplaats naar een map")
+                Button("Verwijder", systemImage: "trash") { m.verwijder(ids) }.help("Naar de prullenbak")
             }
-        }.frame(maxWidth: .infinity, maxHeight: .infinity).background(Huis.papier)
+        }.buttonStyle(Balkknop()).fixedSize()
+    }
+}
+private struct Balkknop: ButtonStyle {
+    func makeBody(configuration c: Configuration) -> some View { Vorm(c: c) }
+    private struct Vorm: View {
+        let c: Configuration
+        @State private var erop = false
+        var body: some View {
+            c.label.fontWeight(.medium).padding(.horizontal, 7).frame(minWidth: 32, minHeight: 32).contentShape(.capsule)
+                .background(.primary.opacity(c.isPressed ? 0.13 : erop ? 0.07 : 0), in: .capsule).onHover { erop = $0 }
+        }
     }
 }
 
@@ -47,9 +85,10 @@ private struct Meerdere: View {
 struct VerplaatsMenu: View {
     @Environment(Model.self) private var m
     let ids: [String]
+    var naam = "Verplaats naar"
     @State private var nieuw = false
     var body: some View {
-        Menu("Verplaats naar", systemImage: "folder") { VerplaatsKeuzes(ids: ids) { nieuw = true } }
+        Menu(naam, systemImage: "folder") { VerplaatsKeuzes(ids: ids) { nieuw = true } }
             .modifier(MapNaam(titel: "Nieuwe map", open: $nieuw, begin: "") { m.nieuweMap($0, met: ids) })
     }
 }
@@ -232,10 +271,10 @@ private struct Voet: View {
     }
 }
 
-/// Een zachte tint in plaats van een felle balk achter wat is gekozen.
+/// Een rustig grijs vlak in plaats van een felle balk achter wat is gekozen.
 extension View {
     func rustig(_ gekozen: Bool, rand: CGFloat = 8) -> some View {
-        listRowBackground(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Huis.accent.opacity(gekozen ? 0.17 : 0)).padding(.horizontal, rand))
+        listRowBackground(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(.primary.opacity(gekozen ? 0.11 : 0)).padding(.horizontal, rand))
     }
 }
 /// Zet de felle selectiekleur van macOS in deze lijst uit; kiezen met muis en toetsenbord blijft gewoon werken.
@@ -320,13 +359,13 @@ private struct Gesprekslijst: View {
             else if m.alle.isEmpty { ContentUnavailableView { Label("Nog geen gesprekken", systemImage: "tray") } description: { Text("Neem je eerste gesprek op, of haal je gesprekken op uit Krisp, Granola of Wispr Flow.") } actions: { HStack { Button("Neem op") { m.opnemer.begin() }; NaarInstelling("Importeren…", .importeren) } } }
             else { ContentUnavailableView { Label("Hier staat nog niets", systemImage: "folder") } description: { Text("Sleep gesprekken naar een map, of klik er met rechts op en kies Verplaats naar.") } }
         } else {
-            List(selection: $m.selectie) {
+            List(selection: keus) {
                 // Wat aandacht vraagt staat bij de nieuwe gesprekken bovenaan.
                 let op = nieuw ? m.lijst.filter { !$0.aandacht.isEmpty } : []
-                if !op.isEmpty { Section("Even nakijken") { ForEach(op) { rij($0, nieuw) } } }
+                if !op.isEmpty { Section { ForEach(op) { rij($0, nieuw, op) } } header: { Tijdkop(naam: "Even nakijken") } }
                 ForEach(tijdvakken, id: \.0) { d, g in
                     let r = op.isEmpty ? g : g.filter(\.aandacht.isEmpty)
-                    if !r.isEmpty { Section { ForEach(r) { rij($0, nieuw) } } header: { Text(d).font(.callout.weight(.medium)).foregroundStyle(.secondary) } }
+                    if !r.isEmpty { Section { ForEach(r) { rij($0, nieuw, r) } } header: { Tijdkop(naam: d) } }
                 }
             }
             .listStyle(.inset).background(RustigeLijst())
@@ -353,18 +392,39 @@ private struct Gesprekslijst: View {
                     }.font(.callout).padding(.horizontal, 16).padding(.vertical, 10).background(.bar)
                 }
             }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if m.kiest || m.selectie.count > 1 { Kiesbalk(bak: bak) { wis = $0 }.transition(.move(edge: .bottom).combined(with: .opacity)) }
+            }
+            .animation(Veer.rustig, value: m.kiest || m.selectie.count > 1)
             .confirmationDialog(wis.count == 1 ? "Dit gesprek definitief verwijderen?" : "\(wis.count) gesprekken definitief verwijderen?", isPresented: .init(get: { !wis.isEmpty }, set: { if !$0 { wis = [] } })) {
                 Button("Verwijder definitief", role: .destructive) { m.wisDefinitief(wis); wis = [] }
             } message: { Text("Tekst en audio worden van deze Mac gewist. Dit kan niet ongedaan worden gemaakt." + (m.importeur.verbonden.isEmpty ? "" : " Bij de bron verandert niets.")) }
         }
     }
-    private func rij(_ x: Gesprek, _ uitleg: Bool) -> some View {
-        Rij(g: x, uitleg: uitleg, toonMap: toonMap).listRowSeparator(.hidden).listRowInsets(.init(top: 0, leading: 6, bottom: 0, trailing: 6)).listRowBackground(Color.clear).tag(x.id).draggable(m.selectie.contains(x.id) ? m.selectie.joined(separator: "\n") : x.id)
+    /// Zolang je met de rondjes kiest, vinkt een gewone klik op een regel die aan of uit. Met command, shift of de pijltjes kiest de lijst zelf.
+    private var keus: Binding<Set<String>> {
+        .init(get: { m.selectie }, set: { nu in
+            let e = NSApp.currentEvent, klik = e.map { [.leftMouseDown, .leftMouseUp].contains($0.type) && $0.modifierFlags.isDisjoint(with: [.command, .shift]) } ?? false
+            guard m.kiest, klik else { m.selectie = nu; return }
+            if nu.count == 1, let id = nu.first { m.vinkAan(id) }
+        })
     }
-    private var toonMap: Bool { switch m.keuze { case .gesprekken(.map), .gesprekken(.zonderMap): false; default: true } }
+    private func rij(_ x: Gesprek, _ uitleg: Bool, _ vak: [Gesprek]) -> some View {
+        Rij(g: x, uitleg: uitleg, boven: naast(x, -1, vak), onder: naast(x, 1, vak)).listRowSeparator(.hidden).listRowInsets(.init(top: 0, leading: 6, bottom: 0, trailing: 6)).listRowBackground(Color.clear).tag(x.id).draggable(m.selectie.contains(x.id) ? m.selectie.joined(separator: "\n") : x.id)
+    }
+    /// Is de regel erboven of eronder, in hetzelfde tijdvak, ook gekozen? Dan lopen de vlakken in elkaar over.
+    private func naast(_ x: Gesprek, _ stap: Int, _ g: [Gesprek]) -> Bool {
+        guard m.selectie.count > 1, m.selectie.contains(x.id), let i = g.firstIndex(where: { $0.id == x.id }), g.indices.contains(i + stap) else { return false }
+        return m.selectie.contains(g[i + stap].id)
+    }
     @State private var wis: [String] = []
     @State private var voorMap: [String] = []
     @State private var nieuweMap = false
+}
+
+private struct Tijdkop: View {
+    let naam: String
+    var body: some View { Text(naam).font(.system(size: 15, weight: .bold)).foregroundStyle(.primary).padding(.leading, 46).padding(.vertical, 3) }
 }
 
 private struct Rij: View {
@@ -372,7 +432,7 @@ private struct Rij: View {
     let g: Gesprek
     /// Bij nieuwe gesprekken: wat er opviel.
     var uitleg = false
-    var toonMap = true
+    var boven = false, onder = false
     /// Voornamen zijn genoeg om een gesprek te herkennen en passen wel op de regel.
     private var wie: String {
         if !g.heeftTranscript { return "Nog geen transcript" }
@@ -382,31 +442,34 @@ private struct Rij: View {
     }
     @State private var erop = false
     private var gekozen: Bool { m.selectie.contains(g.id) }
-    private var knoppen: Bool { erop && g.verwijderd == nil }
-    private var vak: Bool { m.selectie.count > 1 || erop }
-    private var dag: String? {
-        let c = Calendar.current; if c.isDateInToday(g.start) || c.isDateInYesterday(g.start) { return nil }
-        return g.start.formatted(Date.FormatStyle(locale: Locale(identifier: "nl_NL")).day().month(.abbreviated)).replacingOccurrences(of: ".", with: "")
+    private var kiezen: Bool { m.kiest || m.selectie.count > 1 }
+    private var knoppen: Bool { erop && !kiezen && g.verwijderd == nil }
+    private var wanneer: String {
+        let c = Calendar.current; if c.isDateInToday(g.start) || c.isDateInYesterday(g.start) { return kloktijd(g.start) }
+        return g.start.formatted(Date.FormatStyle(locale: Locale(identifier: "nl_NL")).day().month(.abbreviated)).replacingOccurrences(of: ".", with: "") + ", " + kloktijd(g.start)
     }
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            // Het geluidje wordt een vakje zodra je erop staat, om er meer te kiezen.
+        HStack(alignment: .top, spacing: 10) {
+            // Een rondje om te kiezen; anders een stip bij wat je nog niet zag.
             ZStack {
-                if vak {
-                    Button { if gekozen { m.selectie.remove(g.id) } else { m.selectie.insert(g.id) } } label: { Image(systemName: gekozen ? "checkmark.square.fill" : "square").font(.system(size: 15)).foregroundStyle(gekozen ? AnyShapeStyle(Huis.accent) : AnyShapeStyle(.secondary)).contentShape(.rect) }
-                        .buttonStyle(.plain).help(gekozen ? "Kies niet meer" : "Kies erbij").accessibilityLabel(gekozen ? "Kies \(g.titel) niet meer" : "Kies \(g.titel) erbij")
-                } else { Image(systemName: g.heeftAudio ? "speaker.wave.2" : "text.alignleft").font(.system(size: 13)).foregroundStyle(.secondary).accessibilityLabel(g.heeftAudio ? "Met geluid" : "Zonder geluid") }
+                if kiezen || erop {
+                    Button { m.vinkAan(g.id) } label: {
+                        Image(systemName: kiezen && gekozen ? "checkmark.circle.fill" : "circle").font(.system(size: 17)).symbolRenderingMode(.palette)
+                            .foregroundStyle(kiezen && gekozen ? AnyShapeStyle(.white) : AnyShapeStyle(.tertiary), Huis.accent).frame(width: 28, height: 28).contentShape(.rect)
+                    }.buttonStyle(.plain).help(kiezen && gekozen ? "Kies niet meer" : "Kies").accessibilityLabel(kiezen && gekozen ? "Kies \(g.titel) niet meer" : "Kies \(g.titel)")
+                } else if g.nieuw { Circle().fill(Huis.accent).frame(width: 8, height: 8).accessibilityLabel("Nieuw") }
             }.frame(width: 20, height: 18)
             VStack(alignment: .leading, spacing: 4) {
-                Text("\(Text(g.titel).font(.system(size: 14, weight: g.nieuw ? .medium : .regular)))\u{00A0}\u{00A0}\(Text(kortDuur).font(.system(size: 11.5)).foregroundStyle(.secondary))").lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                Text(g.titel).font(.system(size: 14, weight: .semibold)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 8) {
+                    Text(wanneer).foregroundStyle(.primary.opacity(0.85)).monospacedDigit().fixedSize()
                     Text(wie).lineLimit(1)
                     Spacer(minLength: 4)
-                    HStack(spacing: 8) {
-                        if toonMap, let n = g.map { Image(systemName: "folder.fill").font(.system(size: 11)).foregroundStyle(m.mapkleur(n)).help(g.zelfGeordend ? "\(n), gekozen op de titel" : n).accessibilityLabel("Map \(n)") }
-                        Text([dag, kloktijd(g.start)].compactMap { $0 }.joined(separator: ", ")).monospacedDigit().fixedSize()
+                    HStack(spacing: 5) {
+                        if !g.heeftAudio { Image(systemName: "speaker.slash").font(.system(size: 11)).help("Zonder geluid").accessibilityLabel("Zonder geluid") }
+                        Text(kortDuur).monospacedDigit().fixedSize()
                     }.opacity(knoppen ? 0 : 1)
-                }.font(.callout).foregroundStyle(.secondary)
+                }.font(.system(size: 12.5)).foregroundStyle(.secondary)
                 if uitleg { ForEach(g.aandacht, id: \.self) { Text($0).font(.callout).foregroundStyle(Huis.accent).fixedSize(horizontal: false, vertical: true) } }
             }
         }
@@ -419,9 +482,17 @@ private struct Rij: View {
                 }.padding(.trailing, 4).padding(.bottom, 5)
             }
         }
-        .background { if gekozen || erop { RoundedRectangle(cornerRadius: 8, style: .continuous).fill(gekozen ? AnyShapeStyle(Huis.accent.opacity(0.17)) : AnyShapeStyle(.primary.opacity(0.06))) } }
-        .overlay(alignment: .bottom) { Rectangle().fill(.primary.opacity(0.09)).frame(height: 1).padding(.horizontal, 10) }
+        .background {
+            if gekozen || erop {
+                let r: CGFloat = 10
+                UnevenRoundedRectangle(topLeadingRadius: boven ? 0 : r, bottomLeadingRadius: onder ? 0 : r, bottomTrailingRadius: onder ? 0 : r, topTrailingRadius: boven ? 0 : r, style: .continuous)
+                    .fill(.primary.opacity(gekozen ? 0.09 : 0.045))
+            }
+        }
+        .overlay(alignment: .bottom) { if !gekozen || onder { Rectangle().fill(.primary.opacity(0.09)).frame(height: 1).padding(.leading, 40).padding(.trailing, 10) } }
         .contentShape(.rect).onHover { erop = $0 }
+        // De lijst meldt niets als je op de enige gekozen regel klikt; die gaat hier uit.
+        .simultaneousGesture(TapGesture().onEnded { m.klaarMetKiezen() }, isEnabled: m.kiest && m.selectie == [g.id])
         #if DEBUG
         .task { if Proef.argument("-erop") != nil, m.lijst.dropFirst(2).first?.id == g.id { try? await Task.sleep(for: .seconds(2)); erop = true } }
         #endif

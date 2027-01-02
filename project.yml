@@ -12,17 +12,21 @@ settings:
     CODE_SIGN_STYLE: Manual
     CODE_SIGN_IDENTITY: Developer ID Application
     ENABLE_HARDENED_RUNTIME: YES
-    MARKETING_VERSION: "0.9.6"
-    CURRENT_PROJECT_VERSION: "20"
+    MARKETING_VERSION: "0.10.0"
+    CURRENT_PROJECT_VERSION: "25"
     SWIFT_VERSION: "5.0"
     COMBINE_HIDPI_IMAGES: YES
     ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     GROEP: TEAMID0000.nl.voorbeeld.gesprekken
     HULP: nl.voorbeeld.gesprekken.claude
+    # Wie een opname van de iPhone opent bij dubbelklikken. Een testbouw alleen als je hem zelf kiest.
+    OPNAMERANG: Owner
   configs:
-    DelenProef: &delen { DEVELOPMENT_TEAM: "", CODE_SIGN_IDENTITY: "-", GROEP: "", HULP: "", SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG DELEN }
+    Debug: { OPNAMERANG: Alternate }
+    DelenProef: &delen { OPNAMERANG: Alternate, DEVELOPMENT_TEAM: "", CODE_SIGN_IDENTITY: "-", GROEP: "", HULP: "", SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG DELEN }
     Delen:
       <<: *delen
+      OPNAMERANG: Owner
       SWIFT_ACTIVE_COMPILATION_CONDITIONS: DELEN
       CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
       OTHER_CODE_SIGN_FLAGS: --timestamp=none --options runtime
@@ -55,6 +59,7 @@ targets:
       - { package: GesprekkenKit }
       - { package: Spraak }
       - { target: Ophaler, embed: true, codeSign: false }
+      - { target: Ontvanger, embed: true, codeSign: false }
       - { target: Koppeling, embed: true, codeSign: false, link: false, copy: { destination: wrapper, subpath: Contents/Helpers } }
     settings:
       base: { PRODUCT_BUNDLE_IDENTIFIER: nl.voorbeeld.gesprekken, PRODUCT_NAME: Manollo, PRODUCT_MODULE_NAME: Gesprekken, ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor }
@@ -73,6 +78,12 @@ targets:
         LSApplicationCategoryType: public.app-category.productivity
         NSMicrophoneUsageDescription: Manollo luistert als je een opname start of dicteert. Alles blijft op deze Mac.
         NSAudioCaptureUsageDescription: Manollo neemt het geluid van Teams en andere apps op, zodat ook de anderen in je transcript staan. De opname blijft versleuteld op deze Mac.
+        CFBundleDocumentTypes:
+          - { CFBundleTypeName: Opname van Manollo, CFBundleTypeRole: Viewer, LSHandlerRank: $(OPNAMERANG), LSItemContentTypes: [app.manollo.opname] }
+        UTExportedTypeDeclarations:
+          - { UTTypeIdentifier: app.manollo.opname, UTTypeDescription: Opname van Manollo, UTTypeConformsTo: [public.data], UTTypeTagSpecification: { public.filename-extension: [manollo] } }
+        NSLocalNetworkUsageDescription: Manollo ontvangt hiermee de opnames van je eigen iPhone. Er gaat niets naar internet.
+        NSBonjourServices: [_manollo._tcp]
         NSCalendarsFullAccessUsageDescription: Manollo zoekt in je agenda de titel en de genodigden bij een opname.
   # Het hulpprogramma dat Claude start. Het stelt alleen vragen aan de app; de kluis zelf kan het niet openen.
   Koppeling:
@@ -108,3 +119,24 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         XPCService: { ServiceType: Application }
         NSAppTransportSecurity: { NSAllowsLocalNetworking: true }
+  # Luistert op het eigen netwerk naar de gekoppelde iPhone. Begint zelf nooit een verbinding en kan niet bij de kluis.
+  Ontvanger:
+    type: xpc-service
+    platform: macOS
+    sources: [{ path: Ontvanger }, { path: Gedeeld/Ontvangdienst.swift }]
+    dependencies: [{ package: GesprekkenKit, product: Overdracht }]
+    settings:
+      base: { PRODUCT_BUNDLE_IDENTIFIER: nl.voorbeeld.gesprekken.ontvanger, PRODUCT_NAME: Ontvanger, CODE_SIGN_ENTITLEMENTS: Ontvanger/Ontvanger.entitlements, SKIP_INSTALL: YES }
+      configs:
+        Debug: { PRODUCT_BUNDLE_IDENTIFIER: nl.voorbeeld.gesprekken.proef.ontvanger }
+        DelenProef: { PRODUCT_BUNDLE_IDENTIFIER: app.gesprekken.testversie.proef.ontvanger }
+        Delen: { PRODUCT_BUNDLE_IDENTIFIER: app.gesprekken.testversie.ontvanger }
+    info:
+      path: Ontvanger/Info.plist
+      properties:
+        CFBundleDisplayName: Manollo Ontvanger
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        XPCService: { ServiceType: Application }
+        NSLocalNetworkUsageDescription: Manollo ontvangt hiermee de opnames van je eigen iPhone. Er gaat niets naar internet.
+        NSBonjourServices: [_manollo._tcp]

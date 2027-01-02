@@ -84,7 +84,8 @@ struct Spelerbalk: View {
                 HStack(spacing: 2) {
                     if !i.personen.isEmpty {
                         knop(open ? "rectangle.grid.1x2.fill" : "rectangle.grid.1x2", open ? "Verberg de sprekers" : "Toon wie wanneer praat") { withAnimation(Veer.rustig) { sporen.toggle() } }
-                        knop("person.2", "Sprekers en namen") { wie = true }.popover(isPresented: $wie, arrowEdge: .top) { Sprekersblad(i: i) }
+                        // In een smal venster raakt dit de knoppen in het midden; de namen staan ook onder de titel.
+                        if balk >= 390 { knop("person.2", "Sprekers en namen") { wie = true }.popover(isPresented: $wie, arrowEdge: .top) { Sprekersblad(i: i) } }
                     }
                     if open, balk >= 500 {
                         Group {

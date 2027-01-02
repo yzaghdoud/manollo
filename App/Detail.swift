@@ -21,9 +21,11 @@ struct Detail: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { hoogte = $0 }
         .background(Huis.papier)
         .toolbar {
-            ToolbarItem(placement: .principal) {
+            // Bij het gesprek, niet midden in het venster: anders hangt hij over de lijst heen.
+            ToolbarItem {
                 Picker("Onderdeel", selection: $m.tab.animation(Veer.vlot)) { ForEach(Tab.allCases, id: \.self) { Text($0.rawValue).tag($0) } }.pickerStyle(.segmented).labelsHidden().fixedSize()
             }
+            ToolbarSpacer(.flexible)
             // Samen in één vak, zonder pijltjes erachter.
             ToolbarItemGroup {
                 if g.verwijderd == nil { VerplaatsMenu(ids: [g.id]).menuIndicator(.hidden).help("Verplaats naar een map") }

@@ -1,7 +1,7 @@
 import SwiftUI
 import GesprekkenKit
 
-enum Insteltab: String { case algemeen, opnemen, dicteren, importeren, kluis, claude }
+enum Insteltab: String { case algemeen, opnemen, iphone, dicteren, importeren, kluis, claude }
 
 /// Menuregel of knop die Instellingen op het goede tabblad opent.
 struct NaarInstelling: View {
@@ -17,6 +17,7 @@ struct Instellingen: View {
         TabView(selection: $tab) {
             SwiftUI.Tab("Algemeen", systemImage: "gearshape", value: .algemeen) { Algemeen().scrollIndicators(.never).fixedSize(horizontal: false, vertical: true) }
             SwiftUI.Tab("Opnemen", systemImage: "mic", value: .opnemen) { Opneeminstelling().scrollIndicators(.never).fixedSize(horizontal: false, vertical: true) }
+            SwiftUI.Tab("iPhone", systemImage: "iphone", value: .iphone) { Iphoneinstelling().scrollIndicators(.never).fixedSize(horizontal: false, vertical: true) }
             SwiftUI.Tab("Dicteren", systemImage: "text.cursor", value: .dicteren) { Dicteerinstelling().scrollIndicators(.never).fixedSize(horizontal: false, vertical: true) }
             SwiftUI.Tab("Importeren", systemImage: "square.and.arrow.down", value: .importeren) { Importinstelling().scrollIndicators(.never).fixedSize(horizontal: false, vertical: true) }
             SwiftUI.Tab("Kluis", systemImage: "lock", value: .kluis) { Kluisinstelling().scrollIndicators(.never).fixedSize(horizontal: false, vertical: true) }

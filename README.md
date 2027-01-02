@@ -1,6 +1,6 @@
 # Manollo
 
-Mac-app die overleggen opneemt, er een transcript met sprekers en een korte samenvatting van maakt, en waarmee je in andere apps kunt dicteren. Alles gebeurt op je eigen Mac. De gesprekken staan versleuteld in een eigen kluis.
+Mac-app die overleggen opneemt, er een transcript met sprekers en een korte samenvatting van maakt, en waarmee je in andere apps kunt dicteren. Alles gebeurt op je eigen Mac. De gesprekken staan versleuteld in een eigen kluis. Met de iPhone-app neem je gesprekken aan tafel op en lees je alles terug.
 
 Dit is een testversie. Hij is niet door Apple gekeurd.
 
@@ -44,6 +44,22 @@ cd GesprekkenKit && swift test
 ```
 
 Werk je met Claude Code, open dan deze map. In `CLAUDE.md` staat hoe het project in elkaar zit.
+
+## iPhone
+
+De iPhone-app staat in `iPhone/`. Hij staat niet in de App Store; je zet hem er zelf op met Xcode en je eigen Apple-account. Nodig: een iPhone met iOS 26 of hoger.
+
+1. Draai in `iPhone/` het commando `xcodegen` en open `ManolloIphone.xcodeproj`.
+2. Kies bij Signing & Capabilities je eigen team en verander de bundel-id in iets van jezelf.
+3. Kies je iPhone en klik op Run. Met een gratis Apple-account werkt de app zeven dagen; daarna zet je hem er opnieuw op.
+4. Open op je Mac Instellingen, iPhone, en scan de code met de app.
+
+Zo werkt het:
+
+- Je iPhone neemt op en stuurt de opname vanzelf naar je Mac als ze op hetzelfde netwerk zitten. Het uitschrijven gebeurt op je Mac. Er gaat niets naar internet.
+- Wil je gesprekken teruglezen, dan vraagt je iPhone toestemming aan je Mac. Je vergelijkt op beide schermen dezelfde code en keurt het goed. Dan komt de tekst van al je gesprekken op je iPhone, zonder geluid.
+- De tekst staat daar versleuteld. De sleutel komt pas vrij na Face ID, Touch ID of je toegangscode.
+- Op je Mac kun je het lezen stoppen. De tekst verdwijnt van je iPhone zodra die weer contact heeft.
 
 ## Windows
 

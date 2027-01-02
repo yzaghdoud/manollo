@@ -29,6 +29,7 @@ enum Tab: String, CaseIterable { case notities = "Notities", transcript = "Trans
     let speler = Speler()
     let schrijver = Schrijver()
     let opnemer: Opnemer
+    let iphone = Iphonelijn()
     private var paneel: Paneelbaas?
     // Dicteren
     let dicteerder = Dicteerder()
@@ -86,10 +87,26 @@ enum Tab: String, CaseIterable { case notities = "Notities", transcript = "Trans
     private(set) var acties: [Actie] = []
     private(set) var zonderMap = 0
     private var kleuren: [String: Int] = [:]
-    var keuze: Keuze = .gesprekken(.alles) { didSet { if keuze != oldValue { herlaad() } } }
+    var keuze: Keuze = .gesprekken(.alles) { didSet { if keuze != oldValue { kiest = false; voorKiezen = nil; herlaad() } } }
     var gekozen: String? { didSet { if gekozen != oldValue { openGesprek() }; if let g = gekozen { if selectie != [g] { selectie = [g] } } else if selectie.count == 1 { selectie = [] } } }
     /// Wat in de lijst is aangewezen; bij precies één gesprek staat dat rechts open.
-    var selectie: Set<String> = [] { didSet { if selectie != oldValue { let g = selectie.count == 1 ? selectie.first : nil; if g != gekozen { gekozen = g } } } }
+    var selectie: Set<String> = [] { didSet { if selectie != oldValue { let g = selectie.count == 1 ? selectie.first : nil; if g != gekozen { gekozen = g }; if selectie.isEmpty { kiest = false } } } }
+    /// Kiezen met de rondjes: een klik op een regel vinkt dan aan of uit in plaats van te openen.
+    private(set) var kiest = false
+    private var voorKiezen: String?
+    func vinkAan(_ id: String) {
+        if !kiest {
+            kiest = true
+            if selectie.count < 2 { voorKiezen = gekozen; selectie = [id]; return }
+            voorKiezen = nil
+        }
+        if selectie.contains(id) { if selectie.count == 1 { klaarMetKiezen() } else { selectie.remove(id) } } else { selectie.insert(id) }
+    }
+    /// Terug naar het gesprek dat openstond voor je begon te kiezen.
+    func klaarMetKiezen() {
+        let v = voorKiezen; kiest = false; voorKiezen = nil
+        selectie = v.flatMap { i in lijst.contains { $0.id == i } ? [i] : nil } ?? []
+    }
     private(set) var nieuw = 0
     private(set) var inPrullenbak = 0
     /// Hoeveel binnengekomen gesprekken nog gecontroleerd en opgeborgen worden.
@@ -167,6 +184,7 @@ enum Tab: String, CaseIterable { case notities = "Notities", transcript = "Trans
         dicteerder.woorden = { [weak self] in guard let self else { return [] }; return self.isOpen ? self.woorden : self.plek.map(Woordkopie.lees) ?? [] }
         dicteerder.bijBewaard = { [weak self] in if self?.isOpen == true { self?.ruimDictaten() } }
         openPoort(); Task { await openVrij() }
+        iphone.begin(plek: { [weak self] in guard let self else { return nil }; if case .verhuist = self.staat { return nil }; return self.plek.flatMap { $0.bestaat ? $0 : nil } }, binnen: { [weak self] in self?.haalIphoneBinnen() }); iphone.bijVerzoek = { [weak self] in self?.vraagLezer() }
         klok = .scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.tik() } }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.slaapt = true; self?.gaatWeg() } }
         DistributedNotificationCenter.default().addObserver(forName: .init("com.apple.screenIsLocked"), object: nil, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.schermDicht = true; self?.gaatWeg() } }
@@ -309,7 +327,7 @@ enum Tab: String, CaseIterable { case notities = "Notities", transcript = "Trans
         vinger?.invalidate(); laatDoor(nil)
         // Lukte het zonder wachtwoord niet meer, dan maken we dat hier opnieuw in orde.
         if vrij, vrijMis > 0, let plek { try? Vrij.zetAan(plek, in: Self.vrijMap, master: sleutel) }; vrijMis = 0
-        stemmenAan = a.stemmenAan; importeur.kijk(); meetAudio(); luister()
+        stemmenAan = a.stemmenAan; vraagLezer(); importeur.kijk(); meetAudio(); luister()
     }
     func vergrendel() {
         slotGevraagd = true; vinger?.invalidate(); laatDoor(Fout("Manollo is op slot gebleven."))
@@ -317,7 +335,7 @@ enum Tab: String, CaseIterable { case notities = "Notities", transcript = "Trans
         guard isOpen else { return }
         schrijver.stop(); geenTranscript = [:]; speler.leeg(); luisteraar?.cancel(); luisteraar = nil; stemmenBezig = 0; voorstellen = [:]
         verwerker?.cancel(); verwerker = nil; nogBinnen = 0; terugWeg?.cancel(); terug = nil; nieuw = 0; inPrullenbak = 0; selectie = []
-        titelwerk?.cancel(); titelwerk = nil; titelrij = []; samenwerk?.cancel(); samenwerk = nil; vatSamen = nil; nogSamen = 0; geenSamenvatting = [:]; titelstap = [:]; gehad = [:]; claude = .init(); lezingen = []; reeksen = []
+        leeswerk?.cancel(); leeswerk = nil; titelwerk?.cancel(); titelwerk = nil; titelrij = []; samenwerk?.cancel(); samenwerk = nil; vatSamen = nil; nogSamen = 0; geenSamenvatting = [:]; titelstap = [:]; gehad = [:]; claude = .init(); lezingen = []; reeksen = []
         geprobeerd = []; archief = nil; master = nil; herstelcode = nil; inhoud = nil; gekozen = nil; zoektekst = ""; treffers = []
         lijst = []; alle = [:]; mappen = []; tags = []; acties = []; toonControle = false; toonWachtwoord = false; doel = nil
         dictaten = []; woorden = []; dictaatkeuze = []; woordkeuze = nil; woordvragen = []; dicteerder.vergeet()
@@ -338,6 +356,12 @@ enum Tab: String, CaseIterable { case notities = "Notities", transcript = "Trans
     }
 
     // MARK: Inhoud
+
+    var ontvangen: Ontvangen?
+    @ObservationIgnored var leeswerk: Task<Void, Never>?
+    @ObservationIgnored var leesvenster: NSAlert?
+    /// Een opname die op de iPhone is afgebroken, wordt hier meteen gered.
+    func haalIphoneBinnen() { guard let archief else { return }; archief.redOpnames(behalve: opnemer.id); verwerkPostvak() }
 
     private var gemeld = Set<String>()
     private var geprobeerd = Set<String>()
@@ -383,7 +407,7 @@ enum Tab: String, CaseIterable { case notities = "Notities", transcript = "Trans
         guard let k = l.firstIndex(where: weg.contains) else { return l.first }
         return l[k...].first { !weg.contains($0) } ?? l[..<k].last
     }
-    private func haalWeg(_ ids: [String], _ f: () throws -> Void) { let v = selectie.isSubset(of: ids) ? buur(ids) : gekozen; probeer(f); herlaad(); selectie = v.map { [$0] } ?? [] }
+    private func haalWeg(_ ids: [String], _ f: () throws -> Void) { let v = selectie.isSubset(of: ids) ? buur(ids) : gekozen; probeer(f); herlaad(); kiest = false; voorKiezen = nil; selectie = v.map { [$0] } ?? [] }
     func verwijder(_ ids: [String]) {
         guard let archief, !ids.isEmpty else { return }
         haalWeg(ids) { try archief.naarPrullenbak(ids); bied("\(telt(ids.count)) naar de prullenbak") { try archief.zetTerug(ids) } }
@@ -396,7 +420,9 @@ enum Tab: String, CaseIterable { case notities = "Notities", transcript = "Trans
             let was = try archief.plaatsen(ids); try archief.verplaats(ids, naar: map)
             bied("\(telt(ids.count)) \(map.flatMap { m in (try? archief.mappen())?.first { $0.id == m }?.naam }.map { "naar \($0)" } ?? "uit de map gehaald")") { try archief.herstel(was) }
         }
+        let meer = selectie.count > 1 || kiest
         ververs()
+        if meer { klaarMetKiezen() }
     }
     func nieuweMap(_ naam: String, met ids: [String]) { var m: Int?; probeer { m = try archief?.nieuweMap(naam) }; if let m, !ids.isEmpty { verplaats(ids, naar: m) } else { herlaad() } }
     func hernoemMap(_ id: Int, _ naam: String) { probeer { try archief?.hernoemMap(id, naam) }; ververs() }
@@ -414,6 +440,7 @@ enum Tab: String, CaseIterable { case notities = "Notities", transcript = "Trans
             if case .gesprekken(let f) = keuze, f != .alles { lijst = try archief.gesprekken(f) } else { lijst = a }
             mappen = try archief.mappen(); telKleuren(); tags = try archief.tags(); acties = try archief.acties(); voorstellen = try archief.stemvoorstellen(); zonderMap = try archief.aantalZonderMap(); nieuw = a.filter(\.nieuw).count; nakijken = a.filter(\.controle).count; inPrullenbak = try archief.inPrullenbak()
         }
+        werkIphoneBij()
     }
 
     private func openGesprek() {

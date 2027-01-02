@@ -4,15 +4,15 @@ import CryptoKit
 /// Versleuteld audiobestand: kop van 22 bytes, daarna blokken van 64 KiB met elk een eigen controlecode (ChaCha20-Poly1305).
 /// Elk bestand heeft een eigen willekeurige sleutel, dus het bloknummer volstaat als nonce. Het laatste blok is gemerkt:
 /// een afgekapt bestand, een omgewisseld blok of een gewijzigde byte valt altijd op.
-enum AudioVorm {
-    static let merk = Data("GSPA01".utf8)
-    static let kop = 22
-    static let blok = 65536
-    static func nonce(_ i: Int) throws -> ChaChaPoly.Nonce {
+package enum AudioVorm {
+    package static let merk = Data("GSPA01".utf8)
+    package static let kop = 22
+    package static let blok = 65536
+    package static func nonce(_ i: Int) throws -> ChaChaPoly.Nonce {
         var d = Data(count: 4); withUnsafeBytes(of: UInt64(i).littleEndian) { d.append(contentsOf: $0) }
         return try ChaChaPoly.Nonce(data: d)
     }
-    static func extra(_ kop: Data, _ i: Int, laatste: Bool) -> Data {
+    package static func extra(_ kop: Data, _ i: Int, laatste: Bool) -> Data {
         var d = kop; withUnsafeBytes(of: UInt64(i).littleEndian) { d.append(contentsOf: $0) }
         d.append(laatste ? 1 : 0); return d
     }
@@ -29,7 +29,7 @@ public final class AudioSchrijver {
     public init(_ url: URL) throws {
         k = SymmetricKey(size: .bits256)
         sleutel = k.withUnsafeBytes { Data($0) }
-        kop = AudioVorm.merk + Kluis.willekeurig(16)
+        kop = AudioVorm.merk + Toeval.bytes(16)
         guard FileManager.default.createFile(atPath: url.path, contents: kop, attributes: [.posixPermissions: 0o600]) else {
             throw Fout("Audiobestand aanmaken mislukt.")
         }

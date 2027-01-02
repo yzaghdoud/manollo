@@ -8,8 +8,9 @@ xcodegen >/dev/null; rm -rf "${A:?}"
 xcodebuild -project Gesprekken.xcodeproj -scheme Gesprekken -configuration Delen -derivedDataPath DerivedData build > DerivedData/Delen.log 2>&1 || { grep -E 'error:' DerivedData/Delen.log | sort -u | cut -c1-240; exit 1; }
 codesign --verify --strict --deep "$A"
 codesign -dv "$A" 2>&1 | grep -q "TeamIdentifier=not set"
-# Alleen het ophaalonderdeel mag internet op, en niets mag als testbouw de deur uit.
+# Alleen het ophaalonderdeel mag internet op, de ontvanger alleen het eigen netwerk, en niets mag als testbouw de deur uit.
 O="$A/Contents/XPCServices/Ophaler.xpc"; codesign -d --entitlements - "$O" 2>/dev/null | grep -q network.client
+R="$A/Contents/XPCServices/Ontvanger.xpc"; codesign -d --entitlements - "$R" 2>/dev/null | grep -q network.server
 for p in "$A" "$A"/Contents/Helpers/*(N); do if codesign -d --entitlements - "$p" 2>/dev/null | grep -qE "network\.(client|server)"; then echo "Internetrecht op de verkeerde plek: $p"; exit 1; fi; done
 if codesign -d --entitlements - "$O" 2>/dev/null | grep -q get-task-allow || grep -q "127.0.0.1:48799" "$O/Contents/MacOS/Ophaler"; then echo "Het ophaalonderdeel is een testbouw."; exit 1; fi
 V=$(plutil -extract CFBundleShortVersionString raw "$A/Contents/Info.plist"); U=$PWD/uitgave/Manollo-testversie-$V.dmg

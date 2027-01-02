@@ -21,6 +21,7 @@ import GesprekkenKit
             CommandGroup(replacing: .newItem) {}
             CommandGroup(after: .newItem) {
                 NaarInstelling("Importeren…", .importeren)
+                Button("Voeg opname van iPhone toe…") { model.kiesOpname() }
                 Divider()
                 Button("Verwijder gesprek") { model.verwijder(Array(model.selectie)) }.keyboardShortcut(.delete).disabled(!model.isOpen || model.selectie.isEmpty || model.keuze == .gesprekken(.prullenbak))
                 Divider()
@@ -68,12 +69,18 @@ import GesprekkenKit
 
 /// De spraakmotor moet zijn geheugen vrijgeven voordat de app stopt; anders eindigt afsluiten in een crash.
 final class Afsluiter: NSObject, NSApplicationDelegate {
-    var model: Model?
+    var model: Model? { didSet { if let model, !wacht.isEmpty { let w = wacht; wacht = []; Task { @MainActor in model.ontvang(w) } } } }
     /// Het venster mag dicht; in de menubalk blijft de app op gesprekken letten.
     func applicationShouldTerminateAfterLastWindowClosed(_ a: NSApplication) -> Bool { false }
-    #if DEBUG
-    func application(_ a: NSApplication, open u: [URL]) { Proef.gekregen = u }
-    #endif
+    /// Dubbelklik op een opname van de iPhone. Kan al binnenkomen voordat het venster er is.
+    func application(_ a: NSApplication, open u: [URL]) {
+        #if DEBUG
+        Proef.gekregen = u
+        #endif
+        let o = u.filter { $0.pathExtension.lowercased() == Inlevering.extensie }; guard !o.isEmpty else { return }
+        if let model { model.ontvang(o) } else { wacht += o }
+    }
+    private var wacht: [URL] = []
     func applicationShouldTerminate(_ a: NSApplication) -> NSApplication.TerminateReply {
         // Midden in een verhuizing eerst afmaken; dat duurt nooit lang en de voortgang staat in beeld.
         if case .verhuist = model?.staat { return .terminateCancel }
@@ -130,6 +137,7 @@ struct Wortel: View {
         .onAppear { Proef.instellingen = { instellingen() } }
         #endif
         .alert("Dat lukte niet", isPresented: .init(get: { m.fout != nil }, set: { if !$0 { m.fout = nil } })) { Button("Oké") {} } message: { Text(m.fout ?? "") }
+        .alert(m.ontvangen?.kop ?? "", isPresented: .init(get: { m.ontvangen != nil }, set: { if !$0 { m.ontvangen = nil } })) { Button("Oké") {} } message: { Text(m.ontvangen?.tekst ?? "") }
         .sheet(item: .init(get: { m.herstelcode.map(Code.init) }, set: { _ in })) { HerstelcodeBlad(code: $0.id) { m.herstelcode = nil } }
     }
     private struct Code: Identifiable { let id: String }

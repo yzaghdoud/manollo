@@ -4,6 +4,21 @@
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>nl</string>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Opname van Manollo</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>$(OPNAMERANG)</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>app.manollo.opname</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -30,11 +45,37 @@
 	<string>public.app-category.productivity</string>
 	<key>NSAudioCaptureUsageDescription</key>
 	<string>Manollo neemt het geluid van Teams en andere apps op, zodat ook de anderen in je transcript staan. De opname blijft versleuteld op deze Mac.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_manollo._tcp</string>
+	</array>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Manollo zoekt in je agenda de titel en de genodigden bij een opname.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Manollo ontvangt hiermee de opnames van je eigen iPhone. Er gaat niets naar internet.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Manollo luistert als je een opname start of dicteert. Alles blijft op deze Mac.</string>
 	<key>Team</key>
 	<string>$(DEVELOPMENT_TEAM)</string>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>Opname van Manollo</string>
+			<key>UTTypeIdentifier</key>
+			<string>app.manollo.opname</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>manollo</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
 </dict>
 </plist>

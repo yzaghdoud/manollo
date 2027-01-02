@@ -145,9 +145,7 @@ public enum Kluis {
         return "GESPREKKEN-" + groepen.joined(separator: "-")
     }
 
-    static func willekeurig(_ n: Int) -> Data {
-        SymmetricKey(size: .init(bitCount: n * 8)).withUnsafeBytes { Data($0) }
-    }
+    static func willekeurig(_ n: Int) -> Data { Toeval.bytes(n) }
 
     private static func wrap(_ master: Data, geheim: Data, kdf: KluisMeta.Kdf) throws -> KluisMeta.Wrap {
         let salt = willekeurig(16)

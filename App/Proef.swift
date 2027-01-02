@@ -1,4 +1,5 @@
 #if DEBUG
+import CryptoKit
 import AVFoundation
 import SwiftUI
 import CoreAudio
@@ -235,6 +236,12 @@ import Spraak
                 await m.ontgrendel("fout wachtwoord", herstel: false, stil: true); print("fout wachtwoord:", m.isOpen ? "FOUT open" : "goed, dicht", m.ontgrendelfout ?? "geen melding", "melding los venster:", m.fout ?? "geen")
                 await open(); print("opnieuw open, rest", m.openTot.map { Int(($0.timeIntervalSinceNow / 60).rounded()) } ?? -1); m.zetOpenUren(0); print("klaar"); exit(0)
             }
+            if let k = argument("-iphonestand") { Iphoneinstelling.proeftoon = k == "code"; m.iphone.proef(gekoppeld: k == "gekoppeld"); try? await Task.sleep(for: .seconds(1)) }
+            if let k = argument("-leesvraag") {
+                _ = m.iphone.lezen?.antwoord(.meld(openbaar: P256.KeyAgreement.PrivateKey().publicKey.x963Representation, naam: "iPhone van Sam"))
+                for _ in 0..<30 where m.leesvenster?.window.isVisible != true { try? await Task.sleep(for: .milliseconds(100)) }
+                if k == "goed" { m.leesvenster?.buttons[0].performClick(nil); try? await Task.sleep(for: .seconds(3)); print("lezer:", m.iphone.lezer?.naam ?? "geen") } else { try? await Task.sleep(for: .seconds(1)); print("popover:", m.leesvenster?.window.windowNumber ?? 0); print("klaar"); return }
+            }
             if let t = argument("-instel") {
                 if argument("-bezig") != nil {
                     let i = m.importeur; for b in Online.allCases { i.verbind(b); while i.druk { try? await Task.sleep(for: .milliseconds(100)) } }
@@ -281,6 +288,41 @@ import Spraak
                     if argument("-blijf") == nil { try await m.verhuis(naar: nil); print("terug:", m.isOpen, m.alle.count == n, m.plek!.map.path == oud); try m.ruimOudeKopieOp(); print("leeg achtergelaten:", !FileManager.default.fileExists(atPath: doel + "/" + Verhuizing.mapnaam)) }
                 } catch { print("mislukt:", error.localizedDescription, m.staat) }
                 fflush(stdout); RunLoop.main.perform { MainActor.assumeIsolated { NSApp.terminate(nil) } }; return
+            }
+            if let sec = argument("-iphonelijn").flatMap(Int.init) {
+                // Ontvangen over het netwerk, in de wegwerpkluis. De code is alleen voor deze proef.
+                do { try m.iphone.koppel(); print("CODE", Koppelcode(sleutel: try KluisMeta.openbaar(m.plek!), mac: "MacBook van Sam", geheim: m.iphone.geheim).tekst) } catch { print("mislukt:", error.localizedDescription) }
+                if argument("-opslot") != nil { m.vergrendel() }
+                // Toestemming om te lezen, via het echte venster. Of: laten staan om te bekijken.
+                let lz = argument("-lezen"); if lz != nil { Task { @MainActor in
+                    while m.iphone.verzoek == nil || m.leesvenster?.window.isVisible != true { try? await Task.sleep(for: .milliseconds(200)) }
+                    print("vraag:", m.leesvenster!.messageText, "|", m.leesvenster!.informativeText.replacingOccurrences(of: "\n", with: " "), "| venster", m.leesvenster!.window.windowNumber); fflush(stdout)
+                    if lz == "goed" { try? await Task.sleep(for: .seconds(4)); m.leesvenster!.buttons[0].performClick(nil); try? await Task.sleep(for: .seconds(3)); print("lezer:", m.iphone.lezer?.naam ?? "geen", "gesprekken:", m.alle.count) }
+                    if let n = argument("-stoplezen").flatMap(Double.init) { try? await Task.sleep(for: .seconds(n)); m.stopLezen(); print("lezen gestopt") }
+                } }
+                var was = ""; @MainActor func stand() -> String { "open \(m.isOpen) contact \(m.iphone.contact != nil) laatste \(m.iphone.laatste.map { Int(-$0.timeIntervalSinceNow) < 120 } ?? false) storing \(m.iphone.storing ?? "geen") toestemming \(!m.iphone.wachtOpToestemming) melding \(m.ontvangen?.kop ?? m.fout ?? "geen")" }
+                let t0 = Date(); while Date().timeIntervalSince(t0) < Double(sec) { let n = stand(); if n != was { was = n; print(String(format: "%.0f s", Date().timeIntervalSince(t0)), n) }; try? await Task.sleep(for: .milliseconds(300)) }
+                if !m.isOpen { await m.ontgrendel(w, herstel: false); try? await Task.sleep(for: .seconds(12)) }
+                for g in m.alle.values.filter({ $0.start > Date(timeIntervalSinceNow: -1200) }).sorted(by: { $0.start < $1.start }) { print("gesprek:", g.titel, "duur", Int(g.duur), "audio", g.heeftAudio, "transcript", g.heeftTranscript, g.meldingen) }
+                m.iphone.ontkoppel(m.archief); print("klaar"); return
+            }
+            if argument("-iphone") != nil {
+                // Opnames van de iPhone, zoals ze na AirDrop binnenkomen. Alleen wat dit script zelf inlevert wordt getoond.
+                @MainActor func wacht(_ s: Double, _ f: @MainActor () -> Bool) async { for _ in 0..<Int(s * 10) where !f() { try? await Task.sleep(for: .milliseconds(100)) } }
+                await wacht(5) { Self.gekregen.count > 0 }; let u = Self.gekregen.sorted { $0.lastPathComponent < $1.lastPathComponent }; print("gekregen:", u.map(\.lastPathComponent))
+                await wacht(10) { m.ontvangen != nil || m.fout != nil }
+                print("bij open kluis:", m.ontvangen.map { $0.kop + " | " + $0.tekst } ?? "geen", "fout:", m.fout ?? "geen"); m.ontvangen = nil; m.fout = nil
+                print("bestand nog daar:", u.map { FileManager.default.fileExists(atPath: $0.path) })
+                if argument("-later") != nil {
+                    m.vergrendel(); print("nu op slot"); await wacht(20) { m.ontvangen != nil || m.fout != nil }
+                    print("ontvangen op slot:", !m.isOpen, m.ontvangen.map { $0.kop + " | " + $0.tekst } ?? "geen", "fout:", m.fout ?? "geen"); m.ontvangen = nil; m.fout = nil
+                    await m.ontgrendel(w, herstel: false)
+                }
+                let verwacht = Int(argument("-iphone")!) ?? 1
+                @MainActor func mijn() -> [Gesprek] { m.alle.values.filter { $0.start > Date(timeIntervalSinceNow: -3600) } }
+                await wacht(100) { mijn().filter(\.heeftTranscript).count >= verwacht }
+                for g in mijn() { print("gesprek:", g.titel, g.start, "duur", g.duur, "audio", g.heeftAudio, "transcript", g.heeftTranscript, "meldingen", g.meldingen); print("  tekst:", ((try? m.archief?.transcriptTekst(g.id)) ?? "geen").replacingOccurrences(of: "\n", with: " / ").prefix(420)) }
+                print("klaar"); return
             }
             if argument("-schijf") != nil {
                 // Een echte losse schijf: erheen, schijf weg, schijf terug. De map komt binnen via macOS, net als bij kiezen.
@@ -365,7 +407,11 @@ import Spraak
                     for t in [NSEvent.EventType.leftMouseDown, .leftMouseUp] { if let e = NSEvent.mouseEvent(with: t, location: q, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) { NSApp.postEvent(e, atStart: false) }; try? await Task.sleep(for: .milliseconds(80)) }
                     try? await Task.sleep(for: .milliseconds(700)); print(n, "gekozen:", m.selectie.compactMap { id in m.lijst.firstIndex { $0.id == id } }.sorted())
                 }
-                await klik("regel 1", 350, 97); await klik("vakje 3", 250, 215); await klik("vakje 4", 250, 282); await klik("vakje 3 weer uit", 250, 215); await klik("regel 5", 350, 348)
+                w.setContentSize(.init(width: 980, height: 620)); try? await Task.sleep(for: .milliseconds(500))
+                // Het eerste rondje verschijnt pas als de muis erop staat; dat kan deze proef niet nadoen.
+                await klik("regel 1", 750, 215); m.vinkAan(m.lijst[2].id); await klik("rondje 3, dan rondje 4", 489, 560); await klik("regel 5", 750, 690); await klik("rondje 3 uit", 489, 430); await klik("regel 1", 750, 200); await klik("regel 4 uit", 750, 575); await klik("regel 1 uit", 750, 200); await klik("laatste regel weer uit", 750, 690); m.vinkAan(m.lijst[1].id); m.vinkAan(m.lijst[2].id); try? await Task.sleep(for: .milliseconds(900))
+                for t in [NSEvent.EventType.keyDown, .keyUp] { if let e = NSEvent.keyEvent(with: t, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber, context: nil, characters: "\u{1b}", charactersIgnoringModifiers: "\u{1b}", isARepeat: false, keyCode: 53) { NSApp.postEvent(e, atStart: false) } }
+                try? await Task.sleep(for: .milliseconds(600)); print("esc:", !m.kiest, m.selectie.compactMap { id in m.lijst.firstIndex { $0.id == id } }); await klik("regel 5 gewoon", 750, 690)
                 fflush(stdout); RunLoop.main.perform { MainActor.assumeIsolated { NSApp.terminate(nil) } }; return
             }
             if let pad = argument("-stemproef") {
@@ -523,6 +569,12 @@ import Spraak
                 for _ in 0..<60 where m.nogBinnen > 0 { try? await Task.sleep(for: .milliseconds(100)) }
                 m.keuze = .gesprekken(["nieuw": .nieuw, "bak": .prullenbak, "los": .zonderMap][k] ?? .alles); m.gekozen = m.lijst.first?.id
                 if argument("-veel") != nil { m.selectie = Set(m.lijst.prefix(3).map(\.id)) }
+                if argument("-vink") != nil {
+                    let l = m.lijst.map(\.id), open = m.gekozen
+                    m.vinkAan(l[1]); print("een:", m.kiest, m.selectie == [l[1]]); m.vinkAan(l[1]); print("weer uit, terug naar:", !m.kiest, m.gekozen == open)
+                    for i in [1, 2, 4] { m.vinkAan(l[i]) }; print("drie:", m.selectie.count); m.klaarMetKiezen(); print("klaar:", !m.kiest, m.gekozen == open)
+                    for i in [1, 2, 4] { m.vinkAan(l[i]) }
+                }
                 return
             }
             if argument("-scroll") != nil {

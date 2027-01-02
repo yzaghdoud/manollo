@@ -2,13 +2,6 @@ import Foundation
 import CryptoKit
 import CArgon2
 
-/// Fouten met een tekst die je de gebruiker kunt laten zien.
-public struct Fout: LocalizedError, Equatable {
-    public let tekst: String
-    public init(_ tekst: String) { self.tekst = tekst }
-    public var errorDescription: String? { tekst }
-}
-
 /// Argon2id en XChaCha20-Poly1305, overgenomen uit DossierKit.
 enum Crypto {
     static func argon2id(geheim: Data, salt: Data, mKiB: UInt32, t: UInt32, p: UInt32) throws -> Data {

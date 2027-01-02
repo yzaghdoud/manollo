@@ -1,0 +1,53 @@
+# De iPhone-app van Manollo. Het Xcode-project wordt hieruit gemaakt met `xcodegen`. Installeren: open het project in Xcode en kies je eigen team.
+name: ManolloIphone
+options:
+  bundleIdPrefix: nl.voorbeeld
+  deploymentTarget: { iOS: "26.0" }
+  createIntermediateGroups: true
+settings:
+  base:
+    # Vul hier je eigen team in, of kies het in Xcode.
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "0.3.0"
+    CURRENT_PROJECT_VERSION: "3"
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1"
+packages:
+  GesprekkenKit: { path: ../GesprekkenKit }
+targets:
+  ManolloIphone:
+    type: application
+    platform: iOS
+    sources: [App]
+    # Opnemen, versturen en teruglezen. De kluis, de database en het wachtwoorddeel gaan niet mee.
+    dependencies: [{ package: GesprekkenKit, product: Inleveren }, { package: GesprekkenKit, product: Overdracht }, { package: GesprekkenKit, product: Teruglezen }]
+    settings:
+      base: { PRODUCT_BUNDLE_IDENTIFIER: nl.voorbeeld.manollo, PRODUCT_NAME: Manollo, PRODUCT_MODULE_NAME: ManolloIphone, ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon }
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDevelopmentRegion: nl
+        CFBundleLocalizations: [nl]
+        CFBundleDisplayName: Manollo
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIBackgroundModes: [audio, fetch, processing]
+        BGTaskSchedulerPermittedIdentifiers: [nl.voorbeeld.manollo.kijk, nl.voorbeeld.manollo.overzetten]
+        NSLocalNetworkUsageDescription: Hiermee stuurt Manollo je opnames vanzelf naar je eigen Mac. Er gaat niets naar internet.
+        NSBonjourServices: [_manollo._tcp]
+        ITSAppUsesNonExemptEncryption: false
+        NSMicrophoneUsageDescription: Manollo luistert alleen als je zelf op Neem op tikt. De opname wordt meteen versleuteld.
+        NSFaceIDUsageDescription: Hiermee open je je gesprekken op deze iPhone.
+        NSCameraUsageDescription: Alleen om de code op je Mac te lezen.
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: app.manollo.opname
+            UTTypeDescription: Opname van Manollo
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification: { public.filename-extension: [manollo] }
+schemes:
+  ManolloIphone:
+    build: { targets: { ManolloIphone: all } }
+    run: { config: Release }

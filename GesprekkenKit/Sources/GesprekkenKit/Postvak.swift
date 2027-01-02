@@ -1,65 +1,14 @@
 import Foundation
 import CryptoKit
 
-/// Eén gesprek zoals de importeur het inlevert.
-public struct Pakket: Codable, Sendable, Equatable {
-    public struct Alinea: Codable, Sendable, Equatable {
-        public var start: Double; public var spreker: String; public var tekst: String
-        public init(start: Double, spreker: String, tekst: String) { self.start = start; self.spreker = spreker; self.tekst = tekst }
-    }
-    public struct Actie: Codable, Sendable, Equatable {
-        public var id: String?; public var titel: String; public var eigenaar: String?; public var klaar: Bool
-        public init(id: String?, titel: String, eigenaar: String?, klaar: Bool) { self.id = id; self.titel = titel; self.eigenaar = eigenaar; self.klaar = klaar }
-    }
-    public struct Map: Codable, Sendable, Equatable, Hashable {
-        public var id: String; public var naam: String
-        public init(id: String, naam: String) { self.id = id; self.naam = naam }
-    }
-    public struct Audio: Codable, Sendable, Equatable {
-        public var bestand: String; public var sleutel: Data; public var lengte: Int; public var uti: String?
-        public init(bestand: String, sleutel: Data, lengte: Int, uti: String?) { self.bestand = bestand; self.sleutel = sleutel; self.lengte = lengte; self.uti = uti }
-    }
-    public var bron = "krisp"
-    public var bronId: String
-    public var titel: String
-    public var start: Date
-    public var einde: Date?
-    public var duur: Double
-    public var url: String?
-    public var eigenaar: String?
-    public var aanwezigen: [String] = []
-    public var alineas: [Alinea] = []
-    public var notities = ""
-    public var eigenNotities = ""
-    public var kernpunten: [String] = []
-    public var acties: [Actie] = []
-    public var mappen: [Map] = []
-    public var tags: [String] = []
-    public var audio: Audio?
-    /// Wat de importeur niet kon ophalen, in gewone taal.
-    public var meldingen: [String] = []
-    /// Het letterlijke antwoord van de bron, zodat later niets kwijt blijkt te zijn.
-    public var ruw = ""
-    public init(bronId: String, titel: String, start: Date, duur: Double) { self.bronId = bronId; self.titel = titel; self.start = start; self.duur = duur }
-}
-
 /// De brievenbus van de kluis. Inleveren kan met de openbare sleutel; openen alleen met een ontgrendelde kluis (HPKE, X25519).
 public enum Postvak {
-    static let suite = HPKE.Ciphersuite.Curve25519_SHA256_ChachaPoly
-    static let info = Data("gesprekken/postvak/1".utf8)
-
-    /// Kenmerken van buiten worden bestandsnamen: alleen letters, cijfers en streepjes.
-    public static func veilig(_ id: String) -> Bool {
-        !id.isEmpty && id.count <= 64 && id.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") }
-    }
+    static let suite = Zegel.suite, info = Zegel.info
+    public static func veilig(_ id: String) -> Bool { Zegel.veilig(id) }
 
     public static func leverIn(_ p: Pakket, plek: Plek, openbaar: Data) throws { try leverIn(p, plek: plek, openbaar: openbaar, soort: "gsp") }
     static func leverIn(_ p: Pakket, plek: Plek, openbaar: Data, soort: String) throws {
-        guard veilig(p.bronId) else { throw Fout("Een gesprek heeft een onbruikbaar kenmerk.") }
-        let sleutel = try Curve25519.KeyAgreement.PublicKey(rawRepresentation: openbaar)
-        var s = try HPKE.Sender(recipientKey: sleutel, ciphersuite: suite, info: info)
-        let ct = try s.seal(JSONEncoder().encode(p), authenticating: Data(p.bronId.utf8))
-        try (s.encapsulatedKey + ct).write(to: plek.postvak.appendingPathComponent(p.bronId + "." + soort), options: .atomic)
+        try Zegel.maak(p, openbaar: openbaar).write(to: plek.postvak.appendingPathComponent(p.bronId + "." + soort), options: .atomic)
     }
 
     public static func wachtend(_ plek: Plek) -> [URL] {
